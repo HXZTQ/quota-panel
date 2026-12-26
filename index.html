@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-4UYlC8jq7KQufj4Q8pZkst4MydJhbzdWPrsCGHgxfFQ=' 'sha256-G07ANs8o/yTXYh87OmokIKzx7Z7BcfyS4Eqzdr4h//k=' 'sha256-Qo7yNVbVye3fqPIOEo3vDkrAuXJ7LYXEGV+lZY09HO4=' 'sha256-CmQ93X2UAEMoA9+HHNjIILGe1cyaP56qQlTJyYC9wI0=' 'sha256-eOFoAFVrfATjvd3OlQHhSGb4WjqNIo1VR95qw6H1bhk=' 'sha256-tk4smjDgpZfsTNMexhguOlGxdbAec34DBaEPFiTXyUg=' 'sha256-wBqr0mdZs43y2hMJ1nrdImun2jN7iMiKit9dJvRNywc=' 'sha256-5anFquw+66t+Sot+14tUWTPHji0iYCd/SX+tTNXPAMc=' 'sha256-WOGMo3qbxOiPrg/gG27NBDXQkrc3pPh113TyksomLEI=' 'sha256-FW/IHKpGxrRGkrMPdXEwiz+7JE7LPzS324f968N7nfU=' 'sha256-yc3JTuIDTfJQE+oVKpvWmb2d35B2r1Xq2bhh5b3ElVs=' 'sha256-8tpqAQQBNSgTLCeMjx0XTPwd6TUYv1VZE/6BXHwJyMM=' 'sha256-CkI4KrS6G7a0Df6ib87jLOzM036bBeNOAt8LGb5abs8=' 'sha256-SZ2xEbMpq4JEV+ewwbc7EBwtnzSWLD6D2efxwlQp0yo='; style-src 'unsafe-inline'; img-src 'self' data:; connect-src https://gist.githubusercontent.com; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-4UYlC8jq7KQufj4Q8pZkst4MydJhbzdWPrsCGHgxfFQ=' 'sha256-7RWM0e/I9tjPXb/7aJlJIQRshFs9yIJpWFUPfYy5Llc=' 'sha256-Qo7yNVbVye3fqPIOEo3vDkrAuXJ7LYXEGV+lZY09HO4=' 'sha256-TtWOml/BrudlX2YDUAd8oiyumPGtP1sfrTMNfeZuRsE=' 'sha256-xRDwLQg1z9zOuNRGUNxUoinTwDMA4Br8lDbPsFM5nvM=' 'sha256-Ge5xtwEvNq8K5D9iCrPPVnhyHDIOphmnhLKTL9/GWX0=' 'sha256-7L+n8tXLMBaMV+vM8upakR7mpWb8fxvw/pUFkUO9gsU=' 'sha256-5anFquw+66t+Sot+14tUWTPHji0iYCd/SX+tTNXPAMc=' 'sha256-LrPqnzGrm9SC+vKI7PHN4AjMC9M3w0FbZB5QQXXHF4U=' 'sha256-C8YbNADifdUlObY8+in4BHkgx5TA10lOChb6P04lzms=' 'sha256-yc3JTuIDTfJQE+oVKpvWmb2d35B2r1Xq2bhh5b3ElVs=' 'sha256-8tpqAQQBNSgTLCeMjx0XTPwd6TUYv1VZE/6BXHwJyMM=' 'sha256-CkI4KrS6G7a0Df6ib87jLOzM036bBeNOAt8LGb5abs8=' 'sha256-SZ2xEbMpq4JEV+ewwbc7EBwtnzSWLD6D2efxwlQp0yo='; style-src 'unsafe-inline'; img-src 'self' data:; connect-src https://gist.githubusercontent.com; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=400,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <meta name="referrer" content="no-referrer">
@@ -3966,16 +3966,22 @@ nav,
     calendar.formatToParts(new Date(ms)).forEach(x => { p[x.type] = x.value; });
     return p.year + '-' + p.month + '-' + p.day;
   }
-  function dayRelation(dateStr, nowMs) {
-    const today = localDate(nowMs);
+  function dayHour(src, fallback) {
+    const h = src && typeof src === 'object' ? src.day_start_hour : null;
+    return Number.isInteger(h) && h >= 0 && h < 24 ? h : fallback || 0;
+  }
+  const usageDate = (ms, hour) => (Number.isFinite(ms) ? localDate(ms - (hour || 0) * 3600000) : null);
+  const dayStart = (date, hour) => Date.parse(date + 'T00:00:00+09:00') + (hour || 0) * 3600000;
+  function dayRelation(dateStr, nowMs, hour) {
+    const today = usageDate(nowMs, hour);
     if (!today || !dateStr) return null;
     if (dateStr === today) return '今天';
     const t = today.split('-').map(Number), d = dateStr.split('-').map(Number);
     const diff = (Date.UTC(t[0], t[1] - 1, t[2]) - Date.UTC(d[0], d[1] - 1, d[2])) / 86400000;
     return diff === 1 ? '昨天' : null;
   }
-  function dayLabel(dateStr, nowMs) {
-    const rel = dayRelation(dateStr, nowMs);
+  function dayLabel(dateStr, nowMs, hour) {
+    const rel = dayRelation(dateStr, nowMs, hour);
     return mmdd(dateStr) + ' ' + weekday(dateStr) + (rel ? ' · ' + rel : '');
   }
   function roundGroup(values, step, target) {
@@ -4104,7 +4110,7 @@ nav,
     const wholeDay = cfg.share === 'whole_day';
     const daily = num(cfg.daily_pct) !== null && num(cfg.daily_pct) > 0 ? num(cfg.daily_pct) : 10;
     const reservePct = num(cfg.reserve_pct) !== null ? num(cfg.reserve_pct) : 30;
-    const dayStartHour = num(cfg.day_start_hour) !== null ? num(cfg.day_start_hour) : 5;
+    const dayStartHour = dayHour(cfg, 3);
     const nearH = num(cfg.near_reset_hours) !== null && num(cfg.near_reset_hours) >= 0 ? num(cfg.near_reset_hours) : POOL_NEAR_RESET_HOURS;
     const end = num(raw.pool_expires_at);
     const remaining = num(w.remaining);
@@ -4385,6 +4391,7 @@ nav,
   const SOURCE_LABEL = { mac: 'Mac', windows: 'Windows', cloud: '云端' };
   const SPLIT_PROVIDERS = ['claude', 'codex'];
   const splitRoot = (data, kind) => (kind === 'usd' ? data.cost && data.cost.view && data.cost.view.sources : data.totals && data.totals.daily_sources);
+  const splitHour = (data, kind) => dayHour(kind === 'usd' ? data.cost : data.totals);
   function sourceSplit(data, kind, scope, from, to, grok, expected) {
     const root = splitRoot(data, kind);
     const provs = SPLIT_PROVIDERS.filter(p => scope === 'all' || scope === p);
@@ -4415,9 +4422,10 @@ nav,
         if (!isObj(s) || !isObj(s.days)) { lack.push(USAGE_NAMES[p]); continue; }
         seen = true;
         v += inside(s.days).reduce((n, x) => n + val(s.days[x]), 0);
-        const day = s.through ? localDate(Date.parse(s.through)) : null;
-        ends.add(day && day < to ? day : to);
-        if (day && day < to && (until === null || day < until)) until = day;
+        const day = s.through ? usageDate(Date.parse(s.through), splitHour(data, kind)) : null;
+        const behind = !!day && day < to && !(k === 'windows' && sentToday(Date.parse(s.through), data.nowMs));
+        ends.add(behind ? day : to);
+        if (behind && (until === null || day < until)) until = day;
       }
       if (seen && !(k === 'windows' && v === 0 && lack.length)) out.push({ k, label: SOURCE_LABEL[k], v, until, part: ends.size > 1, lack, long: k === 'cloud' && !!until && until < addDays(to, -7) });
       else if (k === 'windows') out.push({ k, label: SOURCE_LABEL[k], v: null, until: null, lack });
@@ -4433,19 +4441,20 @@ nav,
     return [{ k: 'mac', label: SOURCE_LABEL.mac, v: Math.max(0, total - out.reduce((n, x) => n + x.v, 0)), until: null }].concat(out,
       g ? [{ k: 'grok', label: 'Grok', v: g, until: null }] : [], gap > slack ? [{ k: 'away', label: '来源不明', v: gap, until: null }] : []);
   }
-  function syncedThrough(at, scope) {
+  const sentToday = (at, nowMs) => Number.isFinite(at) && Number.isFinite(nowMs) && localDate(at) >= localDate(nowMs);
+  function syncedThrough(at, scope, nowMs) {
     if (scope !== 'all') return num(at[scope]);
     const known = SPLIT_PROVIDERS.map(p => num(at[p])).filter(x => x !== null);
     if (!known.length) return null;
     const newest = Math.max(...known), oldest = Math.min(...known);
-    return localDate(oldest) === localDate(newest) ? newest : oldest;
+    return sentToday(oldest, nowMs) ? newest : oldest;
   }
   function windowsAts(data, kind) {
     const root = splitRoot(data, kind), at = {};
     for (const p of SPLIT_PROVIDERS) at[p] = isObj(root) && isObj(root[p]) && isObj(root[p].windows) ? num(Date.parse(root[p].windows.through)) : null;
     return at;
   }
-  const windowsThrough = (data, scope, kind) => syncedThrough(windowsAts(data, kind), scope || 'all');
+  const windowsThrough = (data, scope, kind) => syncedThrough(windowsAts(data, kind), scope || 'all', data.nowMs);
   const WINDOWS_LATE_MS = 30 * 60 * 1000;
   const isLate = (at, nowMs) => at !== null && nowMs - at > WINDOWS_LATE_MS;
   const mday = iso => Number(iso.slice(5, 7)) + '/' + Number(iso.slice(8, 10));
@@ -4453,10 +4462,10 @@ nav,
     const parts = sourceSplit(data, kind, scope, from, to, grok, expected);
     if (!parts) return null;
     const texts = splitTexts(parts, kind, false, expected);
-    const at = windowsThrough(data, scope, kind), day = at === null ? '' : localDate(at), behind = isLate(at, data.nowMs);
+    const at = windowsThrough(data, scope, kind), day = at === null ? '' : usageDate(at, splitHour(data, kind)), behind = isLate(at, data.nowMs);
     const win = parts.find(x => x.k === 'windows');
     const ats = windowsAts(data, kind), apart = scope === 'all' && SPLIT_PROVIDERS.every(p => ats[p] !== null) && Math.abs(ats.claude - ats.codex) > WINDOWS_LATE_MS ? SPLIT_PROVIDERS : null;
-    const late = !behind ? '' : day < to ? (win && win.part ? '部分到 ' : '到 ') + mday(day) : from === to && day === to ? '到 ' + fmtClock(at) : '';
+    const late = !behind ? '' : win && win.until ? (win.part ? '部分到 ' : '到 ') + mday(win.until) : from === to && day <= to ? '到 ' + fmtClock(at) : '';
     const items = parts.map((x, i) => ({ k: x.k, label: x.label, text: x.v === null || parseFloat(texts[i].replace(/[$,]/g, '')) > 0 ? texts[i] : '', late: x.k === 'windows' ? late : '' }))
       .filter(x => x.text || x.late);
     const tip = sourceText(parts, kind, false, expected).map(x => x.join(' ')).join(' · ') + (win && win.lack.length ? '\n没读到 Windows 上 ' + win.lack.join('、') + ' 的记录，没算进去' : '') +
@@ -4615,12 +4624,16 @@ nav,
     if (!c || typeof c !== 'object' || Array.isArray(c)) return null;
     const b = c.balance_usd;
     if (typeof b !== 'number' || !Number.isFinite(b) || !(b > 0)) return null;
-    return {
+    const day = typeof c.cycle_end === 'string' && /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(c.cycle_end);
+    const m = c.monthly_usd;
+    const credit = {
       balance: b,
       observedAt: typeof c.observed_at === 'string' ? c.observed_at : null,
       missed: c.missed === true,
       anchorAt: typeof c.anchor_at === 'string' ? c.anchor_at : null
     };
+    if (day && typeof m === 'number' && Number.isFinite(m) && m >= 0) credit.refill = { day: c.cycle_end, usd: m };
+    return credit;
   }
   const DUET_WEEK_MS = 7 * 86400 * 1000;
   const DUET_STALE_MS = 2 * 86400 * 1000;
@@ -4749,8 +4762,9 @@ nav,
     const c = isObj(t.combined) ? t.combined : {};
     const cum = num(c.cumulative), today = num(c.today);
     const days = Array.isArray(t.days) ? t.days : [];
-    const date = (days.length && days[days.length - 1] && days[days.length - 1].date) || localDate(Date.parse(t.generated_at));
-    const rolled = Number.isFinite(nowMs) && !!date && localDate(nowMs) > date;
+    const hour = dayHour(t);
+    const date = (days.length && days[days.length - 1] && days[days.length - 1].date) || usageDate(Date.parse(t.generated_at), hour);
+    const rolled = Number.isFinite(nowMs) && !!date && usageDate(nowMs, hour) !== date;
     const gTokens = gv ? num(gv.tokens) : null;
     const gDay = gv && date && gv.days ? gv.days[date] : null;
     const gToday = gDay ? num(gDay.tokens) : null;
@@ -4853,10 +4867,10 @@ nav,
     fmtTokens, fmtTokensText, fmtTokensExact, fmtUSD, fmtUSDExact, fmtTimes, approx, fmtPct, fmtPoints, fmtCountdown, fmtClock, fmtDateTime, fmtAgo, mmdd, fmtDuration,
     USAGE_PROVIDERS, SERIES_PROVIDERS, USAGE_NAMES,
     providerView, quotaView, usageView, costView, stepFloor, poolView, nightsView, POOL_NEAR_RESET_HOURS,
-    readoutLabel, trendText, weekday, localDate, dayRelation, dayLabel, sourceLabel,
+    readoutLabel, trendText, weekday, localDate, dayHour, usageDate, dayStart, dayRelation, dayLabel, sourceLabel,
     largestRemainder, fmtUSDGroup, fmtTokensGroup, unpricedInAmount,
     quotaStatus, totalsHealth, costHealth, statusFor,
-    grokView, grokEstText, combinedTotals, dayTokensOf, sourceSplit, sourceText, syncedThrough, windowsThrough, isLate, machineLine, grokBetween, grokSources, grokBotName, addDays, GROK_SOURCES,
+    grokView, grokEstText, combinedTotals, dayTokensOf, sourceSplit, sourceText, syncedThrough, windowsThrough, sentToday, isLate, machineLine, grokBetween, grokSources, grokBotName, addDays, GROK_SOURCES,
     museTopup, claudeApiCredit, openaiApiCredit, duetCredit, fmtUsd
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
@@ -5607,10 +5621,12 @@ nav,
       return { prov: v.prov, tone, tip, body, warn };
     }
   }
+  const monthDay = (iso) => { const m = /^\d{4}-(\d{2})-(\d{2})/.exec(iso || ''); return m ? Number(m[1]) + '月' + Number(m[2]) + '日' : '日期未知'; };
+  const refillText = (day, usd) => usd > 0 ? monthDay(day) + ' 清零、回满 $' + M.fmtUsd(usd) : '本期剩余可用，' + monthDay(day) + ' 到期清零，之后不再回满';
   function apiTip(A) {
     const t = A.anchorAt ? when(Date.parse(A.anchorAt)) : null;
     const cents = (Math.floor(A.balance * 100 + 1e-6) / 100).toFixed(2);
-    return 'API 赠额约剩 $' + cents + '：' + (t ? '从 ' + t.date + ' 起算，' : '') + '本机按每次走赠额的花费从当时截图的余额往下扣，以 Claude 设置页「請求 → API クレジット」为准；会员周额度快用完时可以把活换去走赠额'
+    return 'API 赠额约剩 $' + cents + '：' + (t ? '从 ' + t.date + ' 起算，' : '') + '本机按每次走赠额的花费从当时' + (A.refill ? '' : '截图') + '的余额往下扣，' + (A.refill ? refillText(A.refill.day, A.refill.usd) + '，' : '') + '以 Claude 设置页「請求 → API クレジット」为准；会员周额度快用完时可以把活换去走赠额'
       + (A.missed ? '；有一次花费没记上，实际可能更少' : '');
   }
   function todayHTML(t, L) {
@@ -5684,12 +5700,11 @@ nav,
   }
   function openaiHTML(O, L) {
     if (!O || L.duetTop === null) return '';
-    const day = (iso) => { const m = /^\d{4}-(\d{2})-(\d{2})/.exec(iso || ''); return m ? Number(m[1]) + '月' + Number(m[2]) + '日' : '日期未知'; };
     const from = O.since ? when(Date.parse(O.since)) : null;
-    let tip = 'OpenAI API 赠额约剩 $' + (Math.floor(O.balance * 100 + 1e-6) / 100).toFixed(2) + '（ChatGPT Pro 每月送 $' + M.fmtUsd(O.monthly) + '，每期清零）：';
+    let tip = 'OpenAI API 赠额约剩 $' + (Math.floor(O.balance * 100 + 1e-6) / 100).toFixed(2) + (O.monthly > 0 ? '（ChatGPT Pro 每月送 $' + M.fmtUsd(O.monthly) + '，每期清零）' : '') + '：';
     tip += O.rolled
-      ? day(O.cycleEnd) + ' 已到新一期，账本还没更新，先按月额估算；这一期的余额还没和账单页核对过'
-      : '本机按官方价目估算每次花费，从' + (from ? ' ' + from.date + ' ' : '') + '登记的余额往下扣；' + day(O.cycleEnd) + ' 清零，' +
+      ? monthDay(O.cycleEnd) + ' 已到新一期，账本还没更新，先按月额估算；这一期的余额还没和账单页核对过'
+      : '本机按官方价目估算每次花费，从' + (from ? ' ' + from.date + ' ' : '') + '起算的余额往下扣；' + refillText(O.cycleEnd, O.monthly) + '，' +
         (O.verified ? '登记时和账单页核对过' : '余额和到期日还没和账单页核对过');
     tip += '。以 OpenAI 平台 Billing → Credit grants 为准。只显示，不算进额度和菜单栏数字';
     return `<div class="q-openai" data-qv-openai="${O.rolled ? 'rolled' : O.verified ? 'verified' : 'estimate'}" style="top:${L.duetTop}px" title="${esc(tip)}"><span class="du-k">API 剩</span> <b>${O.rolled ? '约' : ''}$${esc(M.fmtUsd(O.balance))}</b></div>`;
@@ -6045,10 +6060,10 @@ nav,
     const vb = Number(b[2].replace(/,/g, ''));
     return b[1] + fmtLike(b[2], va + (vb - va) * k) + b[3];
   }
-  function datebar(M, days, current, kind, valueHTML, nowMs) {
+  function datebar(M, days, current, kind, valueHTML, nowMs, hour) {
     const i = days.findIndex((x) => x.date === current);
     const opts = days
-      .map((x) => `<option value="${esc(x.date)}" ${current === x.date ? 'selected' : ''}>${esc(M.dayLabel(x.date, nowMs))}</option>`)
+      .map((x) => `<option value="${esc(x.date)}" ${current === x.date ? 'selected' : ''}>${esc(M.dayLabel(x.date, nowMs, hour))}</option>`)
       .join('');
     return `<div class="hud-datebar">
       <button class="cut hud-step" data-prev="${kind}" aria-label="前一天" ${i <= 0 ? 'disabled' : ''}>${CHEVRON.prev}</button>
@@ -6088,7 +6103,7 @@ nav,
   const EST_TIP = '估算：统一套餐后 Grok 不再给 token，按周额度涨幅和切换前最后测到的比例换算';
   const MUSE_W_TIP = '周免费是估算：官方不给绝对数，按一周 1 亿 tokens 算，用掉的百分点 × 100 万';
   const MUSE_T_TIP = '额外额度（加购 / 邀请赠送，从不过期）：余额下降 × 25 = 账户页的词元数；新赠送不算用量';
-  const MUSE_TIP = MUSE_W_TIP + '；' + MUSE_T_TIP + '；日本时间 0 点切日，没读数的天写「—」';
+  const museTip = (d) => MUSE_W_TIP + '；' + MUSE_T_TIP + '；日本时间 ' + M.dayHour(d.totals) + ' 点切日，没读数的天写「—」';
   const NO_MUSE_TIP = '合计不含 Muse（免费，按自定口径估算，单看 Muse 查看）';
   const MUSE_CUM_TIP = 'Muse 累计 = 有读数的天加起来（周免费从 10-28 起按一周一亿估，额外额度从 12-09 起记）；不计入合计';
   const splitName = (k) => `<span class="u-split-k">${NAMES[k]}</span>`;
@@ -6098,7 +6113,7 @@ nav,
     const t = cell ? M.num(cell.muse_t) : null;
     const v = w === null && t === null ? '—' : (w > 0 ? '约' : '') + M.fmtTokensText((w || 0) + (t || 0));
     const off = S.prov !== 'all' ? ' is-off' : '';
-    return `<span class="u-split-i is-extra${off}" data-prov="muse" title="${esc('Muse ' + v + '，不计入合计；' + MUSE_TIP)}"><i class="pdot"></i>${splitName('muse')}${numUnit(v, 'u-split-v')}</span>`;
+    return `<span class="u-split-i is-extra${off}" data-prov="muse" title="${esc('Muse ' + v + '，不计入合计；' + museTip(d))}"><i class="pdot"></i>${splitName('muse')}${numUnit(v, 'u-split-v')}</span>`;
   }
   function museDays(d) {
     const mu = d && d.totals && d.totals.muse_usage;
@@ -6115,7 +6130,7 @@ nav,
   }
   function todayOf(d) {
     const t = d.totals && Array.isArray(d.totals.days) && d.totals.days.length ? d.totals.days[d.totals.days.length - 1].date : null;
-    return M.localDate(d.nowMs || Date.now()) || t;
+    return M.usageDate(d.nowMs || Date.now(), M.dayHour(d.totals)) || t;
   }
   function dayTable(d, G) {
     const out = {};
@@ -6331,7 +6346,7 @@ nav,
       const gmSum = S.prov === 'all' ? S.cells.reduce((s, x) => s + (x.gemini || 0), 0) : 0;
       if (gmSum > 0) heroTip += '；含 Gemini 历史 ' + M.fmtTokensExact(gmSum);
     }
-    if (S.prov === 'muse') heroTip += '；' + MUSE_TIP;
+    if (S.prov === 'muse') heroTip += '；' + museTip(d);
     if (S.prov === 'all' && hasMuse(d)) heroTip += '；' + NO_MUSE_TIP;
     const kn = S.cells.filter((x) => x.known && x.total > 0);
     if (kn.length) {
@@ -6354,7 +6369,7 @@ nav,
       ? '<div class="hud-datebar is-empty">还没有每日记录</div>'
       : S.mode === 'all'
         ? monthbar(S.cells, sel, valHTML, S.today)
-        : H.datebar(M, S.cells, sel, 'usage', valHTML, d.nowMs);
+        : H.datebar(M, S.cells, sel, 'usage', valHTML, d.nowMs, M.dayHour(d.totals));
     const isMuse = S.prov === 'muse';
     const SK = isMuse ? MUSE : KEYS;
     const parts = cell ? groupParts(SK, cell) : SK.map(() => '—');
@@ -6442,7 +6457,7 @@ nav,
     const S = series(ctx);
     const c = S.cells.find((x) => x.key === key);
     if (!c || !c.known) return null;
-    const head = S.mode === 'all' ? monthLabel(key, S.today) : M.mmdd(key) + ' ' + M.weekday(key) + (M.dayRelation(key, ctx.d.nowMs) ? ' · ' + M.dayRelation(key, ctx.d.nowMs) : '');
+    const head = S.mode === 'all' ? monthLabel(key, S.today) : M.mmdd(key) + ' ' + M.weekday(key) + (M.dayRelation(key, ctx.d.nowMs, M.dayHour(ctx.d.totals)) ? ' · ' + M.dayRelation(key, ctx.d.nowMs, M.dayHour(ctx.d.totals)) : '');
     const title = `${head} · ${c.approx ? '约' : ''}${M.fmtTokensExact(c.total)}`;
     if (S.prov === 'muse') {
       return { title, rows: MUSE.map((k) => [NAMES[k], `<b>${esc((k === 'muse_w' && c.muse_w > 0 ? '约' : '') + M.fmtTokensExact(c[k]))}</b>`]) };
@@ -6559,9 +6574,8 @@ nav,
     const p = Math.round(+s * 100);
     return p < 1 && s > 0 ? '<1%' : p + '%';
   }
-  function hhmm(t) {
-    return `${String(t.getHours()).padStart(2, '0')}:${String(t.getMinutes()).padStart(2, '0')}`;
-  }
+  const hhmm = (ms) => M.fmtClock(ms);
+  const mday = (ms) => M.localDate(ms).split('-').slice(1).map(Number).join('/');
   function pick(ctx) {
     const { d, state } = ctx;
     norm(state, !!ctx.grok, hasMuse(ctx));
@@ -6720,7 +6734,7 @@ nav,
       state.uOpen = null;
       return res;
     };
-    const today = M.localDate((d && d.nowMs) || Date.now()) || (G.dates.length ? G.dates[G.dates.length - 1] : null);
+    const today = M.usageDate((d && d.nowMs) || Date.now(), M.dayHour(d && d.totals)) || (G.dates.length ? G.dates[G.dates.length - 1] : null);
     let dayTok = 0;
     let dayKnown = 0;
     if (today) {
@@ -6855,17 +6869,15 @@ nav,
     while (n > 1 && width(n) > 352) n--;
     return n;
   }
-  const mdhm = (sec) => {
-    const t = new Date(sec * 1000);
-    return `${t.getMonth() + 1}/${t.getDate()} ${hhmm(t)}`;
-  };
+  const mdhm = (sec) => `${mday(sec * 1000)} ${hhmm(sec * 1000)}`;
   function sourcesHTML(R, d) {
     const S = R.split;
     const T = (d.totals.usage_timeline || {}).providers || {};
     const synced = (p) => { const s = M.num(T[p] && T[p].synced && T[p].synced.windows); return s === null ? null : s * 1000; };
+    const hour = M.dayHour(d.totals);
     const ats = [M.windowsThrough(d, R.prov), M.syncedThrough({ claude: synced('claude'), codex: synced('codex') }, R.prov)].filter((x) => x !== null);
     const at = ats.length ? Math.min(...ats) : null;
-    const late = M.isLate(at, d.nowMs) ? `到 ${M.localDate(at) === M.localDate(d.nowMs) ? hhmm(new Date(at)) : mdhm(at / 1000).split(' ')[0]}` : '';
+    const late = M.isLate(at, d.nowMs) ? `到 ${M.sentToday(at, d.nowMs) || M.usageDate(at, hour) === M.usageDate(d.nowMs, hour) ? hhmm(at) : mday(at - hour * 3600e3)}` : '';
     const until = (k) => (M.num(S.synced[k]) !== null ? `，分到点数的记录到 ${mdhm(S.synced[k])}` : '');
     const items = [
       { k: 'mac', label: 'Mac', tip: '这台 Mac 上的 Claude Code、Codex' },
@@ -6939,13 +6951,13 @@ nav,
     const g = gAt ? new Date(gAt) : null;
     const nowMs = ctx.d.nowMs || Date.now();
     if (G && g && !isNaN(g) && nowMs - g.getTime() > GROK_STALE_MS) {
-      const md = `${g.getMonth() + 1}/${g.getDate()}`;
+      const md = mday(g.getTime());
       const days = Math.floor((nowMs - g.getTime()) / 86400e3);
-      const what = `各 Bot 占周额度是 ${md} ${hhmm(g)} 读的，已经过了 ${days} 天`;
+      const what = `各 Bot 占周额度是 ${md} ${hhmm(g.getTime())} 读的，已经过了 ${days} 天`;
       stale = `<span class="u-stale" title="${esc(what)}"><i class="gate-dot" aria-hidden="true"></i>停在 ${esc(md)}</span>`;
     } else if (!G && g && !isNaN(g) && nowMs - g.getTime() > STALE_MS) {
       const today = M.localDate(g.getTime()) === M.localDate(nowMs);
-      const when = today ? hhmm(g) : `${g.getMonth() + 1}/${g.getDate()} ${hhmm(g)}`;
+      const when = today ? hhmm(g.getTime()) : mdhm(g.getTime() / 1000);
       const hrs = Math.floor((nowMs - g.getTime()) / 3600e3);
       const what = `额度花在哪是 ${when} 算的，已经过了 ${hrs} 小时，下次刷新时重算`;
       stale = `<span class="u-stale" title="${esc(what)}"><i class="gate-dot" aria-hidden="true"></i>停在 ${esc(when)}</span>`;
@@ -7187,9 +7199,9 @@ nav,
     const pct = (x) => (x === null ? '—' : x.toFixed(1) + '%');
     const time = w.observedAt ? new Date(w.observedAt) : null;
     const ok = time && !isNaN(time);
-    const hm = ok ? hhmm(time) : '—';
+    const hm = ok ? hhmm(time.getTime()) : '—';
     const today = ok && M.localDate(time.getTime()) === M.localDate(nowMs);
-    const when = ok && !today ? `${time.getMonth() + 1}/${time.getDate()} ${hm}` : hm;
+    const when = ok && !today ? `${mday(time.getTime())} ${hm}` : hm;
     const rows = w.bots.map((b) => `<p class="line" title="${esc(b.fullName)}"><span class="gd-name">${esc(b.name)}</span><b>${esc(pct(b.pct))}</b></p>`).join('');
     const rest = (label, x) => (x > 0 ? `<p class="line gd-dim"><span>${label}</span><b>${esc(pct(x))}</b></p>` : '');
     const tip = `占周额度。${when} 读的，总共 ${pct(w.totalPct)}；只有百分比，没有 tokens。其他应用 = 总量减 Bot`;
@@ -7197,7 +7209,7 @@ nav,
   }
   function grokDetail(ctx) {
     const G = ctx.grok;
-    const end = M.localDate(ctx.d.nowMs) || (G.dates.length ? G.dates[G.dates.length - 1] : null);
+    const end = M.usageDate(ctx.d.nowMs, M.dayHour(ctx.d.totals)) || (G.dates.length ? G.dates[G.dates.length - 1] : null);
     const src = end ? M.grokSources(G, end, 7) : [];
     const srcKnown = src.filter((s) => s.tokens !== null);
     const srcParts = M.fmtTokensGroup(
@@ -7437,7 +7449,7 @@ nav,
   const stripGeom = (h) => ({ w: 360, h, base: h - 14, max: h - 23 });
   const STRIP_BASE = stripGeom(costLayout().sh);
   function todayOf(d, days) {
-    const t = Number.isFinite(d.nowMs) ? M.localDate(d.nowMs) : null;
+    const t = Number.isFinite(d.nowMs) ? M.usageDate(d.nowMs, M.dayHour(d.cost)) : null;
     return t || (days.length ? days[days.length - 1].date : null);
   }
   function daysInMonth(ym) {
@@ -7785,7 +7797,7 @@ nav,
     if (open.size) out.push({ kind: 'unpriced', text: '有公开型号没价目：' + names(open) });
     if (inner.size) out.push({ kind: 'internal', text: '内部型号没有公开价，不计入金额：' + names(inner) });
     const src = d.cost.view && d.cost.view.sources;
-    const cloud = src && src.claude && src.claude.cloud && src.claude.cloud.through ? M.localDate(Date.parse(src.claude.cloud.through)) : null;
+    const cloud = src && src.claude && src.claude.cloud && src.claude.cloud.through ? M.usageDate(Date.parse(src.claude.cloud.through), M.dayHour(d.cost)) : null;
     if (cloud && today && cloud < M.addDays(today, -3)) out.push({ kind: 'cloud', text: '云端 Claude 的用量只记录到 ' + M.mmdd(cloud) });
     if (G && G.estimatedSince) out.push({ kind: 'grok', text: 'Grok 从 ' + M.mmdd(G.estimatedSince) + ' 起按旧套餐的单价推算，新套餐没核实过' });
     return out;
@@ -7883,14 +7895,14 @@ nav,
       ${c.days.length ? maxLabel : ''}
     </svg>`;
   }
-  function hitsHTML(c, nowMs, S) {
+  function hitsHTML(c, nowMs, hour, S) {
     if (!c.days.length) return '';
     const STRIP = S || STRIP_BASE;
     const step = STRIP.w / Math.max(1, c.slots || c.days.length);
     return `<div class="c-hits" style="height:${STRIP.base + 4}px">${c.days
       .map(
         (day) =>
-          `<button class="c-hit" tabindex="-1" data-cost-pick="${esc(day.date)}" data-card="cost:${esc(day.date)}" aria-label="${esc(dayTitle(day, nowMs))}" style="left:${r2(
+          `<button class="c-hit" tabindex="-1" data-cost-pick="${esc(day.date)}" data-card="cost:${esc(day.date)}" aria-label="${esc(dayTitle(day, nowMs, hour))}" style="left:${r2(
             step * slotOf(day.date)
           )}px;width:${r2(step)}px;height:${STRIP.base + 4}px"></button>`
       )
@@ -8008,16 +8020,16 @@ nav,
     day.grokOnly && day.money === null
       ? day.missing ? '缺' : '—'
       : amountText(day.cost, about(day.grokOnly ? 'grok' : 'all', day.grokOnly ? day.guess : day.grokGuess, day.cost), day.unpriced > 0 || codexUnpriced(day.byProvider && day.byProvider.codex), fmt);
-  function qualityWord(day, nowMs) {
+  function qualityWord(day, nowMs, hour) {
     if (day.grokOnly) return day.missing ? '缺金额' : day.quality === 'guess' ? (has(day.official) ? '含估算' : '估算') : day.quality ? '后台标价' : '无记录';
     if (!day.quality) return '无记录';
     if (day.mixedQuality) return '含' + QUALITY[day.quality];
-    if (day.quality === 'pending') return M.dayRelation(day.date, nowMs) === '今天' ? '今天还没结算' : '还没结算';
+    if (day.quality === 'pending') return M.dayRelation(day.date, nowMs, hour) === '今天' ? '今天还没结算' : '还没结算';
     return QUALITY[day.quality];
   }
-  function dayTitle(day, nowMs) {
-    if (day.grokOnly && day.money === null) return M.mmdd(day.date) + ' ' + M.weekday(day.date) + ' · ' + qualityWord(day, nowMs);
-    return M.mmdd(day.date) + ' ' + M.weekday(day.date) + ' · ' + dayMoney(day) + ' · ' + qualityWord(day, nowMs);
+  function dayTitle(day, nowMs, hour) {
+    if (day.grokOnly && day.money === null) return M.mmdd(day.date) + ' ' + M.weekday(day.date) + ' · ' + qualityWord(day, nowMs, hour);
+    return M.mmdd(day.date) + ' ' + M.weekday(day.date) + ' · ' + dayMoney(day) + ' · ' + qualityWord(day, nowMs, hour);
   }
   const monthName = (ym) => (ym ? Number(ym.slice(5, 7)) + ' 月' : '');
   const srcMoney = (d, scope, from, to, grok, total, brief) => (scope === 'grok' ? [] : M.sourceText(M.sourceSplit(d, 'usd', scope, from, to, grok, total), 'usd', brief, total));
@@ -8089,6 +8101,7 @@ nav,
   function build(ctx) {
     const { d, state } = ctx;
     const nowMs = d.nowMs;
+    const hour = M.dayHour(d.cost);
     const G = ctx.grok || null;
     if (state.scope === 'grok' ? !G : !M.USAGE_PROVIDERS.includes(state.scope)) state.scope = 'all';
     CUR.state = state;
@@ -8207,10 +8220,10 @@ nav,
       }
     } else {
       datebar = day
-        ? H.datebar(M, c.days, state.costDate, 'cost', `<span class="c-dayval-k">当天</span><b class="c-dayval${day.grokOnly && day.missing ? ' is-miss' : ''}">${esc(dayMoney(day))}</b>`, nowMs)
+        ? H.datebar(M, c.days, state.costDate, 'cost', `<span class="c-dayval-k">当天</span><b class="c-dayval${day.grokOnly && day.missing ? ' is-miss' : ''}">${esc(dayMoney(day))}</b>`, nowMs, hour)
         : `<div class="hud-datebar is-empty">${waiting ? '正在读取成本账本' : '还没有每日记录'}</div>`;
       if (day) {
-        const word = qualityWord(day, nowMs);
+        const word = qualityWord(day, nowMs, hour);
         const tok = day.dayTokens === null || day.dayTokens === undefined ? '—' : (day.estTokens ? '约' : '') + M.fmtTokensText(day.dayTokens);
         const keep = word === '无记录' || word === '缺金额';
         qualityLine = `<i class="c-mark is-${esc(day.quality === 'guess' ? 'grok' : day.quality || 'pending')}" aria-hidden="true"></i>${keep ? esc(word) + ' · ' : ''}<b>${esc(tok)}</b><span class="c-tk"> tokens</span>`;
@@ -8269,7 +8282,7 @@ nav,
       ? `<div class="c-strip-empty">${heroCap}</div>`
       : isAll
         ? monthStripSVG(c, state.costmDate, S) + monthHitsHTML(c, S)
-        : stripSVG(c, state.costDate, S) + hitsHTML(c, nowMs, S);
+        : stripSVG(c, state.costDate, S) + hitsHTML(c, nowMs, hour, S);
     const html = `
       <div class="c-page c-scope-${state.scope}${isAll ? ' is-all-time' : ''}" style="--p0:${L.p0}px;--sh:${L.sh}px">
         <div class="c-glow" aria-hidden="true"></div>
@@ -8567,7 +8580,7 @@ nav,
     const c = same ? built.view : monthView(d, state.scope, G, state.costMonth);
     const day = c.days.find((x) => x.date === date);
     if (!day) return null;
-    if (day.grokOnly) return { title: dayTitle(day, ctx.d.nowMs), rows: [] };
+    if (day.grokOnly) return { title: dayTitle(day, ctx.d.nowMs, M.dayHour(ctx.d.cost)), rows: [] };
     const provs = byRowOrder(c.availableProviders).filter((k) => day.byProvider[k]);
     const gIn = c.grokCounted && day.grokCost !== null && day.grokCost !== undefined;
     const money = M.fmtUSDGroup(day.cost, provs.map((k) => day.byProvider[k].cost || 0).concat(gIn ? [day.grokCost] : [])).parts;
@@ -8576,7 +8589,7 @@ nav,
       return [NAMES[k], `<b>${esc(showUnpriced(k, bp) ? '未计价' : money[i])}</b> · ${esc(QUALITY[bp.quality] || '无记录')}`];
     });
     if (gIn) rows.push(['Grok', has(day.grokGuess) ? `<b>${esc(yue(true, money[provs.length]))}</b> · 估算` : `<b>${esc(money[provs.length])}</b> · 后台标价`]);
-    return { title: dayTitle(day, ctx.d.nowMs), rows: rows.length > 1 ? rows : [] };
+    return { title: dayTitle(day, ctx.d.nowMs, M.dayHour(ctx.d.cost)), rows: rows.length > 1 ? rows : [] };
   }
   function grokDetail(ctx) {
     const G = ctx.grok;
@@ -8647,15 +8660,15 @@ nav,
   const pct = (v) => (v === null ? '—' : String(Math.round(v * 10) / 10) + '%');
   const share = (v, all) => (!(all > 0) ? '—' : v > 0 && v / all < 0.01 ? '<1%' : Math.round((v / all) * 100) + '%');
   const two = (n) => String(n).padStart(2, '0');
-  const at = (t) => new Date(t * 1000);
-  const hm = (t) => two(at(t).getHours()) + ':' + two(at(t).getMinutes());
-  const md = (t) => two(at(t).getMonth() + 1) + '/' + two(at(t).getDate());
-  function rangeText(a, b) {
+  const hm = (t) => M.fmtClock(t * 1000);
+  const md = (t) => M.mmdd(M.localDate(t * 1000));
+  function rangeText(a, b, hour) {
+    if (b - a === 86400 && hm(a) === two(hour || 0) + ':00') return `${md(a)} 全天`;
     const end = hm(b) === '00:00' ? '24:00' : hm(b);
     if (b - a < 86400) return `${md(a)} ${hm(a)} – ${end}`;
-    return hm(a) === '00:00' && end === '24:00' && b - a === 86400 ? `${md(a)} 全天` : `${md(a)} ${hm(a)} – ${md(end === '24:00' ? b - 1 : b)} ${end}`;
+    return `${md(a)} ${hm(a)} – ${md(end === '24:00' ? b - 1 : b)} ${end}`;
   }
-  const shortRange = (a, b) => (b - a <= 86400 ? rangeText(a, b) : `${md(a)} – ${md(b - 1)}`);
+  const shortRange = (a, b, hour) => (b - a <= 86400 ? rangeText(a, b, hour) : `${md(a - (hour || 0) * HOUR)} – ${md(b - 1 - (hour || 0) * HOUR)}`);
   function duration(s) {
     const m = Math.round(s / 60);
     return m < 60 ? m + ' 分' : m < 1440 ? (m % 60 ? `${Math.floor(m / 60)} 时 ${m % 60} 分` : m / 60 + ' 小时') : r2(Math.round(m / 144) / 10) + ' 天';
@@ -8722,17 +8735,13 @@ nav,
     }
     return v;
   }
-  function windowOf(span, nowMs) {
+  function windowOf(span, nowMs, hour) {
+    const h = hour || 0;
     const S = SPANS[span];
     let a;
     if (span === 'day') a = (Math.floor(nowMs / 1000 / HOUR) - 23) * HOUR;
-    else {
-      const day = new Date(nowMs);
-      day.setHours(0, 0, 0, 0);
-      day.setDate(day.getDate() - 6);
-      a = day.getTime() / 1000;
-    }
-    return { a, b: a + S.n * S.step, step: S.step, n: S.n, cap: S.cap, span };
+    else a = M.dayStart(M.addDays(M.usageDate(nowMs, h), -6), h) / 1000;
+    return { a, b: a + S.n * S.step, step: S.step, n: S.n, cap: S.cap, span, hour: h };
   }
   const REVIEW = 'codex-auto-review';
   function keyOf(T, r) {
@@ -8772,7 +8781,7 @@ nav,
     const T = timeline(d);
     const s = T ? safeSeries(T, id, d) : null;
     if (!s || !s.itemised || !s.rows.every((r) => r.k < 0 || typeof T.items[r.k].source === 'string')) return null;
-    const W = windowOf('week', d.nowMs);
+    const W = windowOf('week', d.nowMs, M.dayHour(d.totals));
     const by = { mac: 0, windows: 0, cloud: 0, away: 0, now: 0 };
     const remote = { windows: new Map(), cloud: new Map() };
     const days = { windows: new Map(), cloud: new Map() };
@@ -8797,7 +8806,7 @@ nav,
       add(models, label, r.v);
       if (src !== 'mac') {
         add(remote[src], label, r.v);
-        add(days[src], M.localDate(r.t * 1000), r.v);
+        add(days[src], M.usageDate(r.t * 1000, W.hour), r.v);
         continue;
       }
       const role = it.role === 'agent' ? 'agent' : 'main';
@@ -8883,7 +8892,7 @@ nav,
   function view(ctx) {
     const { d, state } = ctx;
     const T = timeline(d);
-    const W = windowOf(SPANS[state.tSpan] ? state.tSpan : (state.tSpan = 'day'), d.nowMs);
+    const W = windowOf(SPANS[state.tSpan] ? state.tSpan : (state.tSpan = 'day'), d.nowMs, M.dayHour(d.totals));
     norm(state, W);
     const all = T ? PROVS.map((id) => safeSeries(T, id, d)) : [];
     const a = state.tSel ? state.tSel[0] : W.a;
@@ -8931,10 +8940,10 @@ nav,
     const step = 360 / W.n;
     for (let i = 0; i <= W.n; i++) {
       const t = W.a + i * W.step;
-      const big = W.span === 'day' ? at(t).getHours() % 6 === 0 : i % 4 === 0;
+      const big = W.span === 'day' ? parseInt(hm(t), 10) % 6 === 0 : i % 4 === 0;
       const x = i === W.n ? 359.5 : r2(step * i + 0.5);
       out += `<path class="c-daytick${big ? '' : ' is-future'}" d="M${x} ${base + 1}v${big ? 5 : 3}"/>`;
-      if (W.span === 'day' && big && x > 16 && x < 344) out += `<text class="c-axis t-mid" x="${x}" y="${h - 1}">${at(t).getHours() === 0 ? md(t) : hm(t)}</text>`;
+      if (W.span === 'day' && big && x > 16 && x < 344) out += `<text class="c-axis t-mid" x="${x}" y="${h - 1}">${hm(t) === '00:00' ? md(t) : hm(t)}</text>`;
       if (W.span === 'week' && i % 4 === 2) out += `<text class="c-axis t-mid" x="${x}" y="${h - 1}">${md(t)}</text>`;
     }
     return out;
@@ -8964,7 +8973,7 @@ nav,
     let out = '';
     for (let i = 0; i < W.n; i++) {
       const a = W.a + i * W.step;
-      out += `<button class="c-hit" tabindex="-1" data-u="seg:${a}:${a + W.step}" data-card="seg:${a}" aria-label="${esc(rangeText(a, a + W.step))}" style="left:${r2(step * i)}px;width:${r2(step)}px;height:${h}px"></button>`;
+      out += `<button class="c-hit" tabindex="-1" data-u="seg:${a}:${a + W.step}" data-card="seg:${a}" aria-label="${esc(rangeText(a, a + W.step, W.hour))}" style="left:${r2(step * i)}px;width:${r2(step)}px;height:${h}px"></button>`;
     }
     return `<div class="c-hits t-hits" style="height:${h}px">${out}</div>`;
   }
@@ -8999,9 +9008,9 @@ nav,
     for (let yy = L.base - 2.2; yy > y(lv); yy -= 3.2) scan += `<path d="M0 ${r2(yy)}H360" opacity="${r2(0.1 + 0.34 * ((L.base - yy) / (L.base - L.top)))}"/>`;
     const span = V.b - V.a;
     const every = [300, 600, 900, 1800, HOUR, 2 * HOUR, 3 * HOUR, 6 * HOUR, 12 * HOUR, 24 * HOUR].find((q) => span / q <= 7) || 48 * HOUR;
-    const off = at(V.a).getTimezoneOffset() * 60;
+    const zero = M.dayStart(M.localDate(V.a * 1000), 0) / 1000;
     let ticks = '';
-    for (let t = Math.ceil((V.a - off) / every) * every + off; t <= V.b; t += every) {
+    for (let t = zero + Math.ceil((V.a - zero) / every) * every; t <= V.b; t += every) {
       const px = x(t);
       ticks += `<path class="c-daytick" d="M${Math.min(359.5, px)} ${L.base + 1}v3.5"/>`;
       if (px > 18 && px < 342) ticks += `<text class="c-axis t-mid" x="${px}" y="${L.h - 1}">${every >= 24 * HOUR || (hm(t) === '00:00' && span > 12 * HOUR) ? md(t) : hm(t)}</text>`;
@@ -9029,24 +9038,24 @@ nav,
     const cur = V.sel ? val(V.sel) : '';
     const seen = new Set(['']);
     const opt = (v, text) => (seen.add(v), `<option value="${v}"${v === cur ? ' selected' : ''}>${esc(text)}</option>`);
-    const P = list.map((p) => opt(val([p.a, p.b]), `${rangeText(p.a, p.b)} · ${fmt(p.v)} 点`)).join('');
+    const P = list.map((p) => opt(val([p.a, p.b]), `${rangeText(p.a, p.b, W.hour)} · ${fmt(p.v)} 点`)).join('');
     let each = '';
     for (let i = W.n - 1; i >= 0; i--) {
       const a = W.a + i * W.step;
       const v = sum(rows, a, a + W.step);
-      if (v > 0 && !seen.has(val([a, a + W.step]))) each += opt(val([a, a + W.step]), `${rangeText(a, a + W.step)} · ${fmt(v)} 点`);
+      if (v > 0 && !seen.has(val([a, a + W.step]))) each += opt(val([a, a + W.step]), `${rangeText(a, a + W.step, W.hour)} · ${fmt(v)} 点`);
     }
-    const custom = seen.has(cur) ? '' : opt(cur, rangeText(V.a, V.b));
-    const text = V.sel ? shortRange(V.a, V.b) : W.cap;
+    const custom = seen.has(cur) ? '' : opt(cur, rangeText(V.a, V.b, W.hour));
+    const text = V.sel ? shortRange(V.a, V.b, W.hour) : W.cap;
     const at0 = V.sel && V.a <= W.a;
     const at1 = !V.sel || V.b >= W.b;
     const top = list[0];
     const right = V.sel
       ? `<span class="u-dayval-k">这段</span><b class="u-dayval">${esc(fmt(total))}</b><i>点</i>`
       : top
-        ? `<button class="t-peak" data-u="seg:${top.a}:${top.b}" title="${esc('一小时里掉得最多的一段：' + rangeText(top.a, top.b))}"><span class="u-dayval-k">最费一小时</span><b class="u-dayval">${esc(fmt(top.v))}</b><i>点</i></button>`
+        ? `<button class="t-peak" data-u="seg:${top.a}:${top.b}" title="${esc('一小时里掉得最多的一段：' + rangeText(top.a, top.b, W.hour))}"><span class="u-dayval-k">最费一小时</span><b class="u-dayval">${esc(fmt(top.v))}</b><i>点</i></button>`
         : '';
-    return `<div class="t-pickbar"><div class="hud-datebar"><button class="cut hud-step" data-u="tstep:-1" aria-label="前一段" ${at0 ? 'disabled' : ''}>${H.CHEVRON.prev}</button><span class="cut hud-pick t-pick" title="${esc(V.sel ? rangeText(V.a, V.b) : W.cap)}"><span aria-hidden="true">${esc(text)}</span><select data-date="time" aria-label="选一段时间">${opt('', W.cap + ' · 整段')}${custom}${P ? `<optgroup label="最费的一小时">${P}</optgroup>` : ''}${each ? `<optgroup label="${W.span === 'day' ? '每小时' : '每 6 小时'}">${each}</optgroup>` : ''}</select><svg class="pick-caret" viewBox="0 0 10 10" aria-hidden="true"><path d="M2.5 4 5 6.5 7.5 4"/></svg></span><button class="cut hud-step" data-u="tstep:1" aria-label="后一段" ${at1 ? 'disabled' : ''}>${H.CHEVRON.next}</button>${V.sel ? CLEAR : ''}<span class="hud-dayval">${right}</span></div></div>`;
+    return `<div class="t-pickbar"><div class="hud-datebar"><button class="cut hud-step" data-u="tstep:-1" aria-label="前一段" ${at0 ? 'disabled' : ''}>${H.CHEVRON.prev}</button><span class="cut hud-pick t-pick" title="${esc(V.sel ? rangeText(V.a, V.b, W.hour) : W.cap)}"><span aria-hidden="true">${esc(text)}</span><select data-date="time" aria-label="选一段时间">${opt('', W.cap + ' · 整段')}${custom}${P ? `<optgroup label="最费的一小时">${P}</optgroup>` : ''}${each ? `<optgroup label="${W.span === 'day' ? '每小时' : '每 6 小时'}">${each}</optgroup>` : ''}</select><svg class="pick-caret" viewBox="0 0 10 10" aria-hidden="true"><path d="M2.5 4 5 6.5 7.5 4"/></svg></span><button class="cut hud-step" data-u="tstep:1" aria-label="后一段" ${at1 ? 'disabled' : ''}>${H.CHEVRON.next}</button>${V.sel ? CLEAR : ''}<span class="hud-dayval">${right}</span></div></div>`;
   }
   function rowHTML(o) {
     const tag = o.act ? 'button' : 'div';
@@ -9063,7 +9072,7 @@ nav,
     const cut = (list) => (list.length > cap ? list.slice(0, cap - 1) : list);
     const fold = (rest, noun, max) =>
       rest.length
-        ? rowHTML({ cls: ' is-rest', act: more ? '' : 'tmore:1', name: `其余 ${rest.length} ${noun}`, w: (rest.reduce((n, x) => n + x.v, 0) / max) * 100, mid: share(rest.reduce((n, x) => n + x.v, 0), total), val: fmt(rest.reduce((n, x) => n + x.v, 0)), tip: rest.slice(0, 12).map((x) => (x.name || rangeText(x.a, x.b)) + ' ' + fmt(x.v)).join('\n') })
+        ? rowHTML({ cls: ' is-rest', act: more ? '' : 'tmore:1', name: `其余 ${rest.length} ${noun}`, w: (rest.reduce((n, x) => n + x.v, 0) / max) * 100, mid: share(rest.reduce((n, x) => n + x.v, 0), total), val: fmt(rest.reduce((n, x) => n + x.v, 0)), tip: rest.slice(0, 12).map((x) => (x.name || rangeText(x.a, x.b, V.W.hour)) + ' ' + fmt(x.v)).join('\n') })
         : '';
     const back = more ? `<button class="t-fold" data-u="tmore:0">${H.CHEVRON.prev}收起</button>` : '';
     if (s.itemised) {
@@ -9082,7 +9091,7 @@ nav,
             mid: share(g.v, total),
             val: fmt(g.v),
             w: (g.v / max) * 100,
-            tip: g.key === '~away' ? AWAY_TIP : g.key === '~now' ? '刚读到掉了，是哪个聊天框花的下一轮（约 10 分钟）就算出来' : `${g.name}\n${rangeText(g.first, g.last + V.T.bucket)}${g.projects.length ? '\n项目：' + g.projects.slice(0, 3).join('、') : ''}${g.models.length ? '\n型号：' + g.models.slice(0, 3).join('、') : ''}`,
+            tip: g.key === '~away' ? AWAY_TIP : g.key === '~now' ? '刚读到掉了，是哪个聊天框花的下一轮（约 10 分钟）就算出来' : `${g.name}\n${rangeText(g.first, g.last + V.T.bucket, V.W.hour)}${g.projects.length ? '\n项目：' + g.projects.slice(0, 3).join('、') : ''}${g.models.length ? '\n型号：' + g.models.slice(0, 3).join('、') : ''}`,
           })
         )
         .join('');
@@ -9093,7 +9102,7 @@ nav,
     const rest = all.slice(shown.length);
     const max = Math.max(all[0].v, rest.reduce((n, x) => n + x.v, 0), 1e-9);
     const body = shown
-      .map((x) => rowHTML({ act: `seg:${x.a}:${x.b}`, name: rangeText(x.a, x.b), tag: x.night ? '夜盘' : duration(x.b - x.a), mid: share(x.v, total), val: fmt(x.v), w: (x.v / max) * 100, tip: `${rangeText(x.a, x.b)} · ${duration(x.b - x.a)}${x.night ? ' · 夜盘' : ''}\n${NAMES[s.id]} 没有分到聊天框的记录，只知道什么时候掉的` }))
+      .map((x) => rowHTML({ act: `seg:${x.a}:${x.b}`, name: rangeText(x.a, x.b, V.W.hour), tag: x.night ? '夜盘' : duration(x.b - x.a), mid: share(x.v, total), val: fmt(x.v), w: (x.v / max) * 100, tip: `${rangeText(x.a, x.b, V.W.hour)} · ${duration(x.b - x.a)}${x.night ? ' · 夜盘' : ''}\n${NAMES[s.id]} 没有分到聊天框的记录，只知道什么时候掉的` }))
       .join('');
     return open(body + fold(rest, '段', max), headHTML(back || `${all.length} 段`, '', '占比', '点数'));
   }
@@ -9176,7 +9185,7 @@ nav,
       let most = 0;
       if (v > 0) {
         const top = s.itemised ? groups(T, s, V.a, V.b)[0] : stretches(s, V.a, V.b, T.bucket)[0];
-        name = s.itemised ? top.name : rangeText(top.a, top.b) + (top.night ? ' 夜盘' : '');
+        name = s.itemised ? top.name : rangeText(top.a, top.b, W.hour) + (top.night ? ' 夜盘' : '');
         most = top.v;
       }
       return rowHTML({ act: 'tprov:' + id, prov: id, pre: `<i class="dot ${id}"></i>`, name, nw: 206, mid: v > 0 ? share(most, v) : '', val: v > 0 ? fmt(most) : '—', w: v > 0 ? (most / v) * 100 : 0, tip: `${NAMES[id]} · 这段 ${fmt(v)} 点，${W.cap} ${fmt(win)} 点${v > 0 ? '\n最费：' + name : ''}`, cls: v > 0 ? '' : ' is-dim' });
@@ -9197,9 +9206,9 @@ nav,
     const val = (p) => `${p.a}:${p.b}`;
     const cur = V.sel ? `${V.a}:${V.b}` : '';
     const seen = new Set(every.map(val));
-    const opts = every.map((p) => `<option value="${val(p)}"${val(p) === cur ? ' selected' : ''}>${esc(`${NAMES[p.id]} · ${rangeText(p.a, p.b)} · ${fmt(p.v)} 点`)}</option>`).join('');
-    const custom = cur && !seen.has(cur) ? `<option value="${cur}" selected>${esc(rangeText(V.a, V.b))}</option>` : '';
-    return `<div class="t-pickbar"><div class="hud-datebar"><button class="cut hud-step" data-u="tstep:-1" aria-label="前一段" ${V.sel && V.a <= W.a ? 'disabled' : ''}>${H.CHEVRON.prev}</button><span class="cut hud-pick t-pick" title="${esc(V.sel ? rangeText(V.a, V.b) : W.cap)}"><span aria-hidden="true">${esc(V.sel ? shortRange(V.a, V.b) : W.cap)}</span><select data-date="time" aria-label="选一段时间"><option value="">${esc(W.cap)} · 整段</option>${custom}<optgroup label="各家最费的一小时">${opts}</optgroup></select><svg class="pick-caret" viewBox="0 0 10 10" aria-hidden="true"><path d="M2.5 4 5 6.5 7.5 4"/></svg></span><button class="cut hud-step" data-u="tstep:1" aria-label="后一段" ${!V.sel || V.b >= W.b ? 'disabled' : ''}>${H.CHEVRON.next}</button>${V.sel ? CLEAR : ''}<span class="hud-dayval"><span class="u-dayval-k">${V.sel ? esc(duration(V.b - V.a)) : ''}</span></span></div></div>`;
+    const opts = every.map((p) => `<option value="${val(p)}"${val(p) === cur ? ' selected' : ''}>${esc(`${NAMES[p.id]} · ${rangeText(p.a, p.b, W.hour)} · ${fmt(p.v)} 点`)}</option>`).join('');
+    const custom = cur && !seen.has(cur) ? `<option value="${cur}" selected>${esc(rangeText(V.a, V.b, W.hour))}</option>` : '';
+    return `<div class="t-pickbar"><div class="hud-datebar"><button class="cut hud-step" data-u="tstep:-1" aria-label="前一段" ${V.sel && V.a <= W.a ? 'disabled' : ''}>${H.CHEVRON.prev}</button><span class="cut hud-pick t-pick" title="${esc(V.sel ? rangeText(V.a, V.b, W.hour) : W.cap)}"><span aria-hidden="true">${esc(V.sel ? shortRange(V.a, V.b, W.hour) : W.cap)}</span><select data-date="time" aria-label="选一段时间"><option value="">${esc(W.cap)} · 整段</option>${custom}<optgroup label="各家最费的一小时">${opts}</optgroup></select><svg class="pick-caret" viewBox="0 0 10 10" aria-hidden="true"><path d="M2.5 4 5 6.5 7.5 4"/></svg></span><button class="cut hud-step" data-u="tstep:1" aria-label="后一段" ${!V.sel || V.b >= W.b ? 'disabled' : ''}>${H.CHEVRON.next}</button>${V.sel ? CLEAR : ''}<span class="hud-dayval"><span class="u-dayval-k">${V.sel ? esc(duration(V.b - V.a)) : ''}</span></span></div></div>`;
   }
   function mount(container, html, ctx, V, s) {
     const seen = container.querySelector('.is-more .t-rows');
@@ -9385,7 +9394,7 @@ nav,
     }
     if ((k === 'seg' || k === 'range') && +w > +v) return pick(+v, +w, k === 'seg');
     if (k === 'tstep') {
-      const W = windowOf(state.tSpan, ctx.d.nowMs);
+      const W = windowOf(state.tSpan, ctx.d.nowMs, M.dayHour(ctx.d.totals));
       const dir = +v;
       if (!state.tSel) {
         if (dir > 0) return false;
@@ -9409,13 +9418,13 @@ nav,
     const bold = (x) => `<b>${esc(x)}</b>`;
     const reset = (s) => inside(s.resets, a, b).map((t) => ['', esc(`${hm(t)} 左右额度重置`)]);
     if (ctx.state.tProv === 'all')
-      return { title: rangeText(a, b), rows: V.all.map((s, i) => [NAMES[PROVS[i]], bold(s ? fmt(sum(s.rows, a, b)) : '—')]) };
+      return { title: rangeText(a, b, V.W.hour), rows: V.all.map((s, i) => [NAMES[PROVS[i]], bold(s ? fmt(sum(s.rows, a, b)) : '—')]) };
     const s = V.one;
     if (!s) return null;
     const v = sum(s.rows, a, b);
     const fit = window.UsagePage._fit;
     const rows = s.itemised ? groups(V.T, s, a, b).slice(0, 3).map((g) => [esc(fit(g.name, 150, 11)), bold(fmt(g.v))]) : [];
-    return { title: `${rangeText(a, b)} · ${v > 0 ? fmt(v) + ' 点' : a > ctx.d.nowMs / 1000 ? '还没到' : '没有掉'}`, rows: rows.concat(reset(s)) };
+    return { title: `${rangeText(a, b, V.W.hour)} · ${v > 0 ? fmt(v) + ' 点' : a > ctx.d.nowMs / 1000 ? '还没到' : '没有掉'}`, rows: rows.concat(reset(s)) };
   }
   window.UsageTime = { build, act, card, available, week, busy: () => !!dragging && dragging.isConnected && document.visibilityState === 'visible', _top: niceTop, _pts: ladderData, _view: view, _groups: groups, _stretches: stretches, _peaks: peaks, _window: windowOf, _range: rangeText, _sum: sum };
 })();
